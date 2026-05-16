@@ -1,0 +1,21 @@
+[package]
+name = "llm-message-hash"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Stable canonical hash of LLM request/message structures. Recursive key-sorting JSON canonicalization + sha256, with per-provider ignore-lists so semantically-equal Anthropic/OpenAI/Bedrock requests produce the same hash. Useful for cache keys and idempotency."
+authors = ["Mukunda Rao Katta <mukunda.vjcs6@gmail.com>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/MukundaKatta/llm-message-hash"
+homepage = "https://github.com/MukundaKatta/llm-message-hash"
+documentation = "https://docs.rs/llm-message-hash"
+readme = "README.md"
+keywords = ["llm", "hash", "cache", "idempotency", "canonical-json"]
+categories = ["text-processing", "encoding"]
+exclude = [".github/*", "target/*"]
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
