@@ -69,6 +69,66 @@ fn openai_opts_ignore_response_metadata() {
 }
 
 #[test]
+fn bedrock_opts_ignore_response_metadata() {
+    // Same Converse request semantics; only response-side metadata and
+    // cache_control differ. Should collapse to the same hash.
+    let resp_1 = json!({
+        "modelId": "anthropic.claude-3-5-sonnet",
+        "messages": [{
+            "role": "user",
+            "content": [{"text": "hi", "cache_control": {"type": "ephemeral"}}],
+        }],
+        "stopReason": "end_turn",
+        "usage": {"inputTokens": 10, "outputTokens": 5},
+        "metrics": {"latencyMs": 123},
+    });
+    let resp_2 = json!({
+        "modelId": "anthropic.claude-3-5-sonnet",
+        "messages": [{
+            "role": "user",
+            "content": [{"text": "hi"}],
+        }],
+        "stopReason": "max_tokens",
+        "usage": {"inputTokens": 999, "outputTokens": 1},
+        "metrics": {"latencyMs": 7},
+    });
+    let opts = HashOpts::bedrock();
+    assert_eq!(
+        hash_canonical_hex_with(&resp_1, &opts),
+        hash_canonical_hex_with(&resp_2, &opts)
+    );
+}
+
+#[test]
+fn gemini_opts_ignore_response_metadata() {
+    // generateContent responses with differing usage/safety/finish metadata
+    // but identical content should hash the same under the gemini preset.
+    let resp_1 = json!({
+        "candidates": [{
+            "content": {"parts": [{"text": "ok"}], "role": "model"},
+            "finishReason": "STOP",
+            "safetyRatings": [{"category": "HARM", "probability": "NEGLIGIBLE"}],
+        }],
+        "usageMetadata": {"promptTokenCount": 3, "totalTokenCount": 4},
+    });
+    let resp_2 = json!({
+        "candidates": [{
+            "content": {"parts": [{"text": "ok"}], "role": "model"},
+            "finishReason": "MAX_TOKENS",
+            "safetyRatings": [{"category": "HARM", "probability": "LOW"}],
+        }],
+        "usageMetadata": {"promptTokenCount": 99, "totalTokenCount": 200},
+    });
+    let opts = HashOpts::gemini();
+    assert_eq!(
+        hash_canonical_hex_with(&resp_1, &opts),
+        hash_canonical_hex_with(&resp_2, &opts)
+    );
+    // Sanity: without ignoring, the differing metadata changes the hash.
+    assert_ne!(hash_canonical_hex(&resp_1), hash_canonical_hex(&resp_2));
+}
+
+#[test]
 fn hex_output_is_64_lowercase_chars() {
     let h = hash_canonical_hex(&json!({"a": 1}));
     assert_eq!(h.len(), 64);
